@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>HelloSehputra — Kana Quest + Kosakata</title>
+<meta name="theme-color" content="#0b1020" />
+<style>
+  :root{
+    --bg:#0b1020; --panel:#0f172a; --ink:#e7e9ee; --muted:#9aa3b2; --line:#1c2433;
+    --acc1:#22d3ee; --acc2:#a78bfa; --ok:#34d399; --bad:#f87171; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,rgba(167,139,250,.15),transparent 50%),
+                   radial-gradient(1200px 600px at 120% 0,rgba(34,211,238,.12),transparent 40%),
+                   linear-gradient(180deg,var(--bg),#020617);color:var(--ink);
+       font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+  .container{max-width:1100px;margin:0 auto;padding:16px 16px 108px}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 12px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:10px;background:
+        conic-gradient(from 200deg,var(--acc1),var(--acc2));filter:saturate(1.4)}
+  h1{margin:0;font-size:clamp(18px,4.6vw,32px);
+     background:linear-gradient(90deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ink)}
+  .chip select,.chip input{all:unset}
+  .btn{cursor:pointer;border-radius:12px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--ink)}
+  .btn.primary{border:0;background:linear-gradient(90deg,var(--acc1),var(--acc2));color:#07121f;font-weight:700}
+  .btn.ghost{background:transparent}
+  .icon{font-style:normal;opacity:.9}
+
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
+  @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+
+  .card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}
+  .gameQ{font-size:clamp(54px,20vw,130px);line-height:1;text-align:center;margin:10px 0 2px}
+  .sub{font-size:13px;color:var(--muted);text-align:center;margin:2px 0 8px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .pill{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;text-align:center;background:rgba(255,255,255,.02)}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+
+  .tableWrap{overflow:auto;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
+  table{width:100%;border-collapse:separate;border-spacing:0;min-width:520px}
+  th,td{padding:10px;border-bottom:1px dashed rgba(255,255,255,.08);white-space:nowrap}
+  th{position:sticky;top:0;background:rgba(2,6,23,.9);backdrop-filter:blur(8px);text-align:left;color:var(--muted);font-weight:600}
+
+  details{border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.02);margin-bottom:14px}
+  summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:700}
+  summary::-webkit-details-marker{display:none}
+  .collapsed{max-height:0;overflow:hidden;transition:max-height .35s ease}
+  details[open] .collapsed{max-height:900px}
+  .searchIn{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--ink);margin:8px}
+
+  /* Leaderboard compact */
+  .lbGrid{display:grid;grid-template-columns:1fr auto;gap:0}
+  .lbTitle{font-size:14px;color:var(--muted);margin-bottom:6px}
+  .lbBest{font-size:28px;font-weight:800;background:linear-gradient(90deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lbWrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  @media (max-width:720px){ .lbWrap{grid-template-columns:1fr} }
+
+  /* Dock (jawaban) */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(2,6,23,.88);
+        backdrop-filter: blur(10px) saturate(140%);border-top:1px solid rgba(255,255,255,.1);
+        padding:10px env(safe-area-inset-left) calc(10px + env(safe-area-inset-bottom)) env(safe-area-inset-right)}
+  .dock-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr auto auto auto;gap:8px}
+  @media (max-width:640px){ .dock-inner{grid-template-columns:1fr auto auto} #btnSkip{display:none} }
+  #answer{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--ink)}
+
+  footer{max-width:1100px;margin:12px auto 92px;padding:6px 12px;color:var(--muted);font-size:13px;text-align:center}
+  .credit{opacity:.9}
+
+  /* Animasi */
+  .enter{animation:fadeIn .35s ease both}
+  .pulse{animation:pulse .36s ease}
+  .shake{animation:shake .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes shake{10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(2px)} 30%,50%,70%{transform:translateX(-4px)} 40%,60%{transform:translateX(4px)}}
+
+  /* Modal (Tutorial) */
+  .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(2,6,23,.7);backdrop-filter:blur(6px);z-index:60}
+  .modal.show{display:grid}
+  .sheet{max-width:760px;width:92%;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px}
+  .steps{display:grid;gap:10px;margin:6px 0}
+  .step{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.12);padding:10px;border-radius:12px}
+  .step .no{min-width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+            background:linear-gradient(90deg,var(--acc1),var(--acc2));color:#07121f;font-weight:800}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>HelloSehputra — Kana Quest</h1>
+          <div style="font-size:12px;color:var(--muted);margin-top:-2px">Belajar Hiragana • Katakana • Kosakata — cepat & seru</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="chip">
+          <span class="icon">🎯</span>
+          <select id="mode" title="Mode">
+            <option value="huruf">Tebak Huruf</option>
+            <option value="kosakata" selected>Tebak Kosakata</option>
+          </select>
+        </div>
+        <div class="chip">
+          <span class="icon">🈶</span>
+          <select id="source" title="Sumber">
+            <option value="auto" selected>Hira + Kata (acak)</option>
+            <option value="hiragana">Hanya Hiragana</option>
+            <option value="katakana">Hanya Katakana</option>
+          </select>
+        </div>
+        <div class="chip">
+          <span class="icon">⏱</span>
+          <select id="level" title="Timer">
+            <option value="blitz">Blitz (6 dtk)</option>
+            <option value="medium" selected>Normal (10 dtk)</option>
+            <option value="focus">Fokus (15 dtk)</option>
+            <option value="relax">Santai (30 dtk)</option>
+            <option value="minute">Marathon (60 dtk)</option>
+          </select>
+        </div>
+        <button class="btn ghost" id="btnHelp" title="Tutorial">❔</button>
+        <button class="btn ghost" id="btnMute" title="SFX">🔊</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: GAME -->
+      <section class="card">
+        <div id="question" class="gameQ enter">—</div>
+        <!-- sesuai permintaan: tidak menampilkan label 'Romaji' di soal -->
+        <div class="sub" id="subArti">Arti: —</div>
+
+        <div class="stats">
+          <div class="pill">✅ Benar: <span id="correct">0</span></div>
+          <div class="pill">🔥 Streak: <span id="streak">0</span></div>
+          <div class="pill">⏳ Sisa: <span id="time">0</span>s</div>
+          <div class="pill">🏆 Skor: <span id="score">0</span></div>
+        </div>
+
+        <h3 style="margin:14px 0 8px">Rekor Perangkat Ini</h3>
+        <div class="lbWrap">
+          <div class="card" style="padding:10px">
+            <div class="lbTitle">Tebak Huruf</div>
+            <div class="lbGrid">
+              <span>Best Score</span> <span class="lbBest" id="best_huruf">0</span>
+            </div>
+          </div>
+          <div class="card" style="padding:10px">
+            <div class="lbTitle">Tebak Kosakata</div>
+            <div class="lbGrid">
+              <span>Best Score</span> <span class="lbBest" id="best_kosa">0</span>
+            </div>
+          </div>
+          <div class="card" style="padding:10px">
+            <div class="lbTitle">Marathon 60s</div>
+            <div class="lbGrid">
+              <span>Best Score</span> <span class="lbBest" id="best_minute">0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: LISTS -->
+      <aside class="card">
+        <!-- KANA LIST -->
+        <details>
+          <summary>🗂️ Daftar Huruf (Hiragana • Katakana • Romaji) — tap untuk buka/tutup</summary>
+          <div class="collapsed">
+            <input id="searchKana" class="searchIn" placeholder="Cari huruf / romaji..." />
+            <div class="tableWrap">
+              <table>
+                <thead><tr><th>Hiragana</th><th>Katakana</th><th>Romaji</th></tr></thead>
+                <tbody id="kanaTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <!-- WORD LIST (collapsible seperti kana) -->
+        <details>
+          <summary>🧾 Daftar Kosakata (Kana • Romaji • Arti) — tap untuk buka/tutup</summary>
+          <div class="collapsed">
+            <input id="searchWord" class="searchIn" placeholder="Cari kosakata / arti..." />
+            <div class="tableWrap">
+              <table>
+                <thead><tr><th>Kana</th><th>Romaji</th><th>Arti (ID)</th></tr></thead>
+                <tbody id="wordTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Dock -->
+  <div class="dock">
+    <div class="dock-inner">
+      <input id="answer" placeholder="Ketik jawabanmu (romaji atau arti)..." autocomplete="off" />
+      <button id="btnCheck" class="btn">Cek</button>
+      <button id="btnSkip"  class="btn primary">Soal Berikutnya</button>
+      <button id="btnReset" class="btn ghost">Reset</button>
+    </div>
+  </div>
+
+  <footer>
+    <span class="credit">Dibuat dengan ♥ oleh <strong>HelloSehputra</strong> — belajar Jepang jadi seru ✨</span>
+  </footer>
+
+  <!-- Tutorial Modal -->
+  <div class="modal" id="tutorial">
+    <div class="sheet">
+      <h2 style="margin:4px 0 2px">Cara Main Cepat</h2>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Panduan singkat untuk pertama kali</div>
+      <div class="steps">
+        <div class="step"><div class="no">1</div><div><b>Pilih Mode</b> di kanan atas: <em>Tebak Huruf</em> atau <em>Tebak Kosakata</em>. Sumber bisa Hiragana, Katakana, atau acak.</div></div>
+        <div class="step"><div class="no">2</div><div>Huruf/kata akan muncul besar di layar. <b>Ketik romaji atau artinya</b> di kolom bawah, lalu tekan <b>Enter</b> atau tombol <b>Cek</b>.</div></div>
+        <div class="step"><div class="no">3</div><div>Jawaban benar menambah skor & streak. Salah akan tampilkan jawaban yang benar, lalu lanjut ke soal berikutnya.</div></div>
+        <div class="step"><div class="no">4</div><div>Atur <b>waktu</b> (6–60 detik) dari menu <em>Timer</em>. Coba <b>Marathon 60s</b> untuk catat skor tinggi!</div></div>
+        <div class="step"><div class="no">5</div><div>Lihat <b>rekor terbaik</b> per mode di panel skor. Semua data tersimpan di perangkatmu.</div></div>
+        <div class="step"><div class="no">6</div><div>Buka daftar <b>Huruf</b> & <b>Kosakata</b> (bagian kanan) untuk belajar cepat. Ada kolom cari juga.</div></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn ghost" id="btnNoShow">Jangan tampilkan lagi</button>
+        <button class="btn primary" id="btnStartNow">Mengerti, mulai!</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ========= UTIL ========= */
+const $ = id => document.getElementById(id);
+const LEVEL_TIME = { blitz:6, medium:10, focus:15, relax:30, minute:60 };
+let SFX_ON = true;
+function normalize(s){ return (s||'').toString().trim().toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/\s+/g,' ')
+  .replace(/ou/g,'o'); }
+function hiraToKata(str){ return (str||'').replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/ゔ/g,'ヴ'); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function animate(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+/* ========= AUDIO (WebAudio) ========= */
+let actx;
+function tone(freq=880, dur=0.12, type='sine', gain=0.06){
+  if(!SFX_ON) return;
+  if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+  const t0 = actx.currentTime;
+  const osc = actx.createOscillator(); const g = actx.createGain();
+  osc.type = type; osc.frequency.value = freq; g.gain.value = 0;
+  g.gain.linearRampToValueAtTime(gain, t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  osc.connect(g).connect(actx.destination); osc.start(t0); osc.stop(t0+dur);
+}
+function sfxCorrect(){ tone(800,0.09,'sine'); setTimeout(()=>tone(1200,0.09,'sine'), 90); }
+function sfxWrong(){ tone(160,0.14,'square',0.05); setTimeout(()=>tone(120,0.14,'square',0.05), 110); }
+
+/* ========= DATA HURUF ========= */
+const HURUF = [
+  ...'あ,a;い,i;う,u;え,e;お,o'.split(';').map(x=>{const[h,r]=x.split(',');return {h,r};}),
+  ...'か,ka;き,ki;く,ku;け,ke;こ,ko;さ,sa;し,shi;す,su;せ,se;そ,so;た,ta;ち,chi;つ,tsu;て,te;と,to;な,na;に,ni;ぬ,nu;ね,ne;の,no;は,ha;ひ,hi;ふ,fu;へ,he;ほ,ho;ま,ma;み,mi;む,mu;め,me;も,mo;や,ya;ゆ,yu;よ,yo;ら,ra;り,ri;る,ru;れ,re;ろ,ro;わ,wa;を,o;ん,n'
+    .split(';').map(x=>{const[h,r]=x.split(',');return {h,r};}),
+  ...'が,ga;ぎ,gi;ぐ,gu;げ,ge;ご,go;ざ,za;じ,ji;ず,zu;ぜ,ze;ぞ,zo;だ,da;ぢ,ji;づ,zu;で,de;ど,do;ば,ba;び,bi;ぶ,bu;べ,be;ぼ,bo;ぱ,pa;ぴ,pi;ぷ,pu;ぺ,pe;ぽ,po'
+    .split(';').map(x=>{const[h,r]=x.split(',');return {h,r};}),
+  ...'きゃ,kya;きゅ,kyu;きょ,kyo;しゃ,sha;しゅ,shu;しょ,sho;ちゃ,cha;ちゅ,chu;ちょ,cho;にゃ,nya;にゅ,nyu;にょ,nyo;ひゃ,hya;ひゅ,hyu;ひょ,hyo;みゃ,mya;みゅ,myu;みょ,myo;りゃ,rya;りゅ,ryu;りょ,ryo;ぎゃ,gya;ぎゅ,gyu;ぎょ,gyo;じゃ,ja;じゅ,ju;じょ,jo;びゃ,bya;びゅ,byu;びょ,byo;ぴゃ,pya;ぴゅ,pyu;ぴょ,pyo'
+    .split(';').map(x=>{const[h,r]=x.split(',');return {h,r};}),
+];
+
+/* ========= DATA KOSAKATA RINGKAS ========= */
+const KOSA = [
+  {h:'がっこう', r:'gakkou', arti:'sekolah', alt:['gakkō']},
+  {h:'せんせい', r:'sensei', arti:'guru'},
+  {h:'がくせい', r:'gakusei', arti:'pelajar', alt:['mahasiswa','murid']},
+  {h:'ともだち', r:'tomodachi', arti:'teman'},
+  {h:'にほん', r:'nihon', arti:'jepang'},
+  {h:'にほんご', r:'nihongo', arti:'bahasa jepang'},
+  {h:'えいご', r:'eigo', arti:'bahasa inggris'},
+  {h:'いえ', r:'ie', arti:'rumah', alt:['uchi']},
+  {h:'でんわ', r:'denwa', arti:'telepon'},
+  {h:'しゃしん', r:'shashin', arti:'foto'},
+  {h:'じしょ', r:'jisho', arti:'kamus'},
+  {h:'ほん', r:'hon', arti:'buku'},
+  {h:'えんぴつ', r:'enpitsu', arti:'pensil'},
+  {h:'ふく', r:'fuku', arti:'baju'},
+  {h:'くつ', r:'kutsu', arti:'sepatu'},
+  {h:'かばん', r:'kaban', arti:'tas'},
+  {h:'とけい', r:'tokei', arti:'jam (alat)'},
+  {h:'みず', r:'mizu', arti:'air'},
+  {h:'おちゃ', r:'ocha', arti:'teh'},
+  {h:'コーヒー', r:'koohii', arti:'kopi', alt:['kōhī']},
+  {h:'ごはん', r:'gohan', arti:'nasi'},
+  {h:'にく', r:'niku', arti:'daging'},
+  {h:'やさい', r:'yasai', arti:'sayur'},
+  {h:'くだもの', r:'kudamono', arti:'buah'},
+  {h:'いぬ', r:'inu', arti:'anjing'},
+  {h:'ねこ', r:'neko', arti:'kucing'},
+  {h:'くるま', r:'kuruma', arti:'mobil'},
+  {h:'じてんしゃ', r:'jitensha', arti:'sepeda'},
+  {h:'でんしゃ', r:'densha', arti:'kereta'},
+  {h:'ひこうき', r:'hikouki', arti:'pesawat', alt:['hikōki']},
+  {h:'ふね', r:'fune', arti:'kapal'},
+  {h:'きっぷ', r:'kippu', arti:'tiket'},
+  {h:'えき', r:'eki', arti:'stasiun'},
+  {h:'あさ', r:'asa', arti:'pagi'},
+  {h:'ひる', r:'hiru', arti:'siang'},
+  {h:'よる', r:'yoru', arti:'malam'},
+  {h:'きのう', r:'kinou', arti:'kemarin', alt:['kinō']},
+  {h:'きょう', r:'kyou', arti:'hari ini', alt:['kyō']},
+  {h:'あした', r:'ashita', arti:'besok'},
+  {h:'あたらしい', r:'atarashii', arti:'baru'},
+  {h:'ふるい', r:'furui', arti:'lama (benda)'},
+  {h:'たかい', r:'takai', arti:'mahal; tinggi'},
+  {h:'やすい', r:'yasui', arti:'murah'},
+  {h:'おおきい', r:'ookii', arti:'besar', alt:['ōkii']},
+  {h:'ちいさい', r:'chiisai', arti:'kecil'},
+  {h:'はやい', r:'hayai', arti:'cepat; pagi'},
+  {h:'おそい', r:'osoi', arti:'lambat; terlambat'},
+  {h:'きれい', r:'kirei', arti:'cantik; bersih'},
+  {h:'ゆうめい', r:'yuumei', arti:'terkenal', alt:['yūmei']},
+  {h:'しずか', r:'shizuka', arti:'tenang'},
+  {h:'たべる', r:'taberu', arti:'makan'},
+  {h:'のむ', r:'nomu', arti:'minum'},
+  {h:'みる', r:'miru', arti:'melihat; menonton'},
+  {h:'きく', r:'kiku', arti:'mendengar; bertanya'},
+  {h:'いく', r:'iku', arti:'pergi'},
+  {h:'くる', r:'kuru', arti:'datang'},
+  {h:'する', r:'suru', arti:'melakukan'},
+  {h:'ある', r:'aru', arti:'ada (benda)'},
+  {h:'いる', r:'iru', arti:'ada (makhluk)'},
+];
+
+/* Gabungan untuk UI & soal */
+const DATA_HURUF = HURUF.map(x=>({h:x.h, k:hiraToKata(x.h), r:x.r, arti:x.r, tipe:'huruf'}));
+const DATA_KOSA  = KOSA.map(x=>({h:x.h, k:hiraToKata(x.h), r:x.r, arti:x.arti, alt:x.alt||[], tipe:'kosakata'}));
+
+/* ========= TABEL RENDER ========= */
+function renderKanaTable(){
+  const q = normalize($('searchKana').value);
+  const rows = DATA_HURUF.filter(r=>{
+    const hay = [r.h, r.k, r.r].join('\n'); return !q || normalize(hay).includes(q);
+  });
+  $('kanaTable').innerHTML = rows.map(r=>`<tr><td>${r.h}</td><td>${r.k}</td><td>${r.r}</td></tr>`).join('');
+}
+function renderWordTable(){
+  const q = normalize($('searchWord').value);
+  const rows = DATA_KOSA.filter(r=>{
+    const hay = [r.h, r.r, r.arti].join('\n'); return !q || normalize(hay).includes(q);
+  });
+  $('wordTable').innerHTML = rows.map(r=>`<tr><td>${r.h} / ${r.k}</td><td>${r.r}</td><td>${r.arti}</td></tr>`).join('');
+}
+$('searchKana')?.addEventListener('input', renderKanaTable);
+$('searchWord')?.addEventListener('input', renderWordTable);
+renderKanaTable(); renderWordTable();
+
+/* ========= GAME ========= */
+let timer=null, timeLeft=0, score=0, correct=0, streak=0, current=null, shownScript='h';
+
+function poolByMode(){
+  const mode = $('mode').value;
+  return mode==='huruf' ? DATA_HURUF : DATA_KOSA;
+}
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = LEVEL_TIME[$('level').value] || 10;
+  $('time').textContent = timeLeft;
+  timer = setInterval(()=>{
+    timeLeft--; $('time').textContent = timeLeft;
+    if(timeLeft<=0){ clearInterval(timer); wrong('Waktu habis'); }
+  },1000);
+}
+function nextQuestion(){
+  const source = $('source').value;
+  const pool = poolByMode();
+  current = pick(pool);
+  if(source==='hiragana') shownScript='h';
+  else if(source==='katakana') shownScript='k';
+  else shownScript = Math.random()<.5 ? 'h':'k';
+
+  const qEl = $('question');
+  qEl.textContent = shownScript==='h' ? current.h : current.k;
+  $('subArti').textContent = 'Arti: ' + current.arti;
+  animate(qEl,'enter');
+
+  $('answer').value=''; $('answer').focus();
+  startTimer();
+}
+function acceptableAnswers(){
+  if(!current) return [];
+  const base = [current.r, current.arti];
+  const alt = current.alt || [];
+  return [...new Set(base.concat(alt).map(normalize))];
+}
+function setBest(modeKey, val){
+  const key = 'best_'+modeKey;
+  const best = parseInt(localStorage.getItem(key)||'0',10);
+  if(val>best){ localStorage.setItem(key, String(val)); }
+  $('best_'+modeKey).textContent = localStorage.getItem(key)||'0';
+}
+function updateBest(){
+  const mode = $('mode').value;
+  const isMinute = ($('level').value==='minute');
+  if(isMinute) setBest('minute', score);
+  else if(mode==='huruf') setBest('huruf', score);
+  else setBest('kosa', score);
+}
+function right(){
+  score++; correct++; streak++;
+  $('score').textContent=score; $('correct').textContent=correct; $('streak').textContent=streak;
+  animate($('question'),'pulse'); sfxCorrect(); updateBest(); nextQuestion();
+}
+function wrong(msg){
+  streak=0; $('streak').textContent=streak;
+  $('subArti').textContent = (msg||'Salah!') + ` • Jawaban: ${current.r} / ${current.arti}`;
+  animate($('question'),'shake'); sfxWrong(); nextQuestion();
+}
+
+function check(){
+  if(!current) return;
+  const ans = normalize($('answer').value);
+  if(!ans) return;
+  const acc = acceptableAnswers();
+  if(acc.includes(ans)) right(); else wrong();
+}
+
+$('btnSkip').addEventListener('click', nextQuestion);
+$('btnCheck').addEventListener('click', check);
+$('answer').addEventListener('keydown', e=>{ if(e.key==='Enter') check(); });
+$('btnReset').addEventListener('click', ()=>{
+  score=0; correct=0; streak=0;
+  $('score').textContent='0'; $('correct').textContent='0'; $('streak').textContent='0';
+  $('subArti').textContent='Arti: —'; nextQuestion();
+});
+$('mode').addEventListener('change', ()=>{ score=0; correct=0; streak=0; $('score').textContent='0'; $('correct').textContent='0'; $('streak').textContent='0'; nextQuestion(); });
+$('level').addEventListener('change', ()=>{ nextQuestion(); });
+
+/* ========= BEST INIT ========= */
+['huruf','kosa','minute'].forEach(k=>{
+  if(localStorage.getItem('best_'+k)==null) localStorage.setItem('best_'+k,'0');
+  $('best_'+k).textContent = localStorage.getItem('best_'+k);
+});
+
+/* ========= SFX Toggle ========= */
+$('btnMute').addEventListener('click', ()=>{
+  SFX_ON = !SFX_ON;
+  $('btnMute').textContent = SFX_ON ? '🔊' : '🔈';
+  animate($('btnMute'),'pulse');
+});
+
+/* ========= TUTORIAL ========= */
+const modal = $('tutorial');
+function openTutorial(){ modal.classList.add('show'); }
+function closeTutorial(){ modal.classList.remove('show'); }
+$('btnHelp').addEventListener('click', openTutorial);
+$('btnStartNow').addEventListener('click', ()=>{ closeTutorial(); nextQuestion(); });
+$('btnNoShow').addEventListener('click', ()=>{
+  localStorage.setItem('no_tutorial','1'); closeTutorial(); nextQuestion();
+});
+if(!localStorage.getItem('no_tutorial')) openTutorial();
+else nextQuestion();
+
+/* ========= INIT TABLES DONE ========= */
+</script>
+</body>
+</html>
